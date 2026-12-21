@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King Master Education</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eef2ff;color:#172554}
+header{background:#182b70;color:white;padding:20px 12px;text-align:center}
+header h1{margin:4px 0;font-size:27px}
+header h3{margin:5px 0;font-weight:500}
+.page{display:none;padding:14px;max-width:850px;margin:auto}
+#home{display:block}
+.card{background:white;margin:12px 0;padding:18px;border-radius:14px;box-shadow:0 3px 8px #0002;font-size:17px;text-align:left;cursor:pointer}
+.card:active,button:active{transform:scale(.99)}
+button{background:#182b70;color:white;border:0;padding:12px 20px;border-radius:10px;font-size:16px;margin:12px 4px;cursor:pointer}
+h2{color:#182b70}
+.notes{background:white;padding:18px;border-radius:14px;text-align:left;line-height:1.7;overflow-wrap:anywhere}
+.notes h3{color:#182b70;margin-top:22px}
+.notes h3:first-child{margin-top:0}
+.formula{background:#eff6ff;border-left:4px solid #2563eb;padding:10px;margin:9px 0;border-radius:6px;font-weight:bold}
+.small{font-size:13px;color:#475569}
+.search{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:8px 0 14px}
+.answer{background:#ecfdf5;padding:9px;border-radius:8px;margin:7px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>👑 KING MASTER</h1>
+<h3>EDUCATION</h3>
+</header>
+
+<div id="home" class="page">
+<h2>📚 Select Your Subject</h2>
+<input class="search" id="searchSubject" placeholder="Search subject..." oninput="filterSubjects()">
+<div id="subjectList"></div>
+<div class="card" onclick="showFavourites()">⭐ My Favourite Chapters</div>
+</div>
+
+<div id="chaptersPage" class="page">
+<h2 id="subjectTitle"></h2>
+<input class="search" id="searchChapter" placeholder="Search chapter..." oninput="filterChapters()">
+<div id="chapterList"></div>
+<button onclick="backHome()">⬅ Back to Subjects</button>
+</div>
+
+<div id="options" class="page">
+<h2 id="chapterTitle"></h2>
+<div class="card" onclick="openNotes()">📚 Notes & Formulas</div>
+<div class="card" onclick="openQuestions()">📝 Important / Previous Year Questions</div>
+<div class="card" onclick="openMCQ()">✅ MCQ Practice</div>
+<div class="card" onclick="openPDF()">📖 PDF Books</div>
+<div class="card" onclick="addFavourite()">⭐ Add to Favourite</div>
+<button onclick="back()">⬅ Back</button>
+</div>
+
+<div id="content" class="page">
+<h2 id="contentTitle"></h2>
+<div id="contentBody" class="notes"></div>
+<button onclick="backToOptions()">⬅ Back to Chapter</button>
+</div>
+
+<script>
+const subjects=["⚡ Physics","🧪 Chemistry","🧬 Biology","📐 Mathematics","📖 English","📝 Assamese"];
+
+const allChapters={
+"⚡ Physics":[
+"Electric Charges and Fields","Electrostatic Potential and Capacitance","Current Electricity",
+"Moving Charges and Magnetism","Magnetism and Matter","Electromagnetic Induction",
+"Alternating Current","Electromagnetic Waves","Ray Optics","Wave Optics",
+"Dual Nature of Radiation and Matter","Atoms","Nuclei","Semiconductor Electronics"],
+"🧪 Chemistry":[
+"Solutions","Electrochemistry","Chemical Kinetics","d and f Block Elements",
+"Coordination Compounds","Haloalkanes and Haloarenes","Alcohols, Phenols and Ethers",
+"Aldehydes, Ketones and Carboxylic Acids","Amines","Biomolecules"],
+"🧬 Biology":[
+"Sexual Reproduction in Flowering Plants","Human Reproduction","Reproductive Health",
+"Principles of Inheritance and Variation","Molecular Basis of Inheritance","Evolution",
+"Human Health and Disease","Microbes in Human Welfare","Biotechnology: Principles and Processes",
+"Biotechnology and its Applications","Organisms and Populations","Ecosystem","Biodiversity and Conservation"],
+"📐 Mathematics":[
+"Relations and Functions","Inverse Trigonometric Functions","Matrices","Determinants",
+"Continuity and Differentiability","Application of Derivatives","Integrals","Application of Integrals",
+"Differential Equations","Vector Algebra","Three Dimensional Geometry","Linear Programming","Probability"],
+"📖 English":[
+"The Last Lesson","Lost Spring","Deep Water","The Rattrap","Indigo","Poets and Pancakes",
+"The Interview","Going Places","My Mother at Sixty-Six","Keeping Quiet","A Thing of Beauty",
+"A Roadside Stand","Aunt Jennifer's Tigers"],
+"📝 Assamese":["অসমীয়া গদ্য","অসমীয়া পদ্য","ব্যাকৰণ","ৰচনা","ভাৱ সম্প্ৰসাৰণ","প্ৰতিবেদন","আবেদন"]
+};
+
+let currentSubject="",currentChapter="",selected=0;
+let favourites=JSON.parse(localStorage.getItem("km_favourites")||"[]");
+
+function hidePages(){document.querySelectorAll(".page").forEach(p=>p.style.display="none")}
+function renderSubjects(){
+ const list=document.getElementById("subjectList");list.innerHTML="";
+ subjects.forEach(name=>{
+  const d=document.createElement("div");d.className="card";d.textContent=name;d.onclick=()=>openSubject(name);list.appendChild(d);
+ });
+}
+function filterSubjects(){
+ const q=document.getElementById("searchSubject").value.toLowerCase();
+ document.querySelectorAll("#subjectList .card").forEach(d=>d.style.display=d.textContent.toLowerCase().includes(q)?"block":"none");
+}
+function openSubject(name){
+ currentSubject=name;hidePages();document.getElementById("chaptersPage").style.display="block";
+ document.getElementById("subjectTitle").textContent=name;
+ document.getElementById("searchChapter").value="";renderChapters();
+}
+function renderChapters(){
+ const list=document.getElementById("chapterList");list.innerHTML="";
+ (allChapters[currentSubject]||[]).forEach((chapter,index)=>{
+  const d=document.createElement("div");d.className="card";
+  d.innerHTML="📘 Chapter "+(index+1)+"<br><br>"+chapter;
+  d.onclick=()=>{selected=index;currentChapter=chapter;hidePages();document.getElementById("options").style.display="block";document.getElementById("chapterTitle").textContent=chapter;};
+  list.appendChild(d);
+ });
+}
+function filterChapters(){
+ const q=document.getElementById("searchChapter").value.toLowerCase();
+ document.querySelectorAll("#chapterList .card").forEach(d=>d.style.display=d.textContent.toLowerCase().includes(q)?"block":"none");
+}
+function showContent(title,html){
+ hidePages();document.getElementById("content").style.display="block";
+ document.getElementById("contentTitle").textContent=title;
+ document.getElementById("contentBody").innerHTML=html;
+}
+function openNotes(){
+ if(currentSubject==="🧪 Chemistry" && currentChapter==="Electrochemistry"){
+  showContent("Chemistry – Electrochemistry: Complete Starter Notes",`
+  <h3>1. Electrochemical Cells</h3>
+  <p>An electrochemical cell converts chemical energy into electrical energy (galvanic cell) or uses electrical energy to drive a non-spontaneous chemical reaction (electrolytic cell).</p>
+  <h3>2. Galvanic Cell</h3>
+  <p>Oxidation occurs at the anode and reduction occurs at the cathode. In a galvanic cell, the anode is negative and the cathode is positive. Electrons flow through the external circuit from anode to cathode.</p>
+  <div class="formula">E°cell = E°cathode − E°anode</div>
+  <p>A positive E°cell indicates a spontaneous cell reaction under standard conditions.</p>
+  <h3>3. Cell Representation</h3>
+  <p>A conventional cell diagram places the anode on the left and cathode on the right. A single vertical line represents a phase boundary; a double vertical line represents the salt bridge.</p>
+  <h3>4. Standard Electrode Potential</h3>
+  <p>Standard electrode potentials are measured relative to the standard hydrogen electrode (SHE), whose standard potential is defined as 0.00 V.</p>
+  <h3>5. Nernst Equation</h3>
+  <div class="formula">Ecell = E°cell − (RT / nF) ln Q</div>
+  <div class="formula">At 298 K: Ecell = E°cell − (0.0591 / n) log Q</div>
+  <p>Here n is the number of electrons transferred, F is the Faraday constant, and Q is the reaction quotient.</p>
+  <h3>6. Relation Between Cell Potential and Gibbs Energy</h3>
+  <div class="formula">ΔG = −nFEcell</div>
+  <div class="formula">ΔG° = −nFE°cell</div>
+  <div class="formula">E°cell = (0.0591 / n) log K at 298 K</div>
+  <h3>7. Conductance and Conductivity</h3>
+  <div class="formula">Resistance: R = V / I</div>
+  <div class="formula">Conductance: G = 1 / R</div>
+  <div class="formula">Conductivity: κ = G × (l / A)</div>
+  <div class="formula">Resistivity: ρ = 1 / κ</div>
+  <p>Conductivity κ is commonly expressed in S m⁻¹ or S cm⁻¹. Molar conductivity is the conductance of the volume of solution containing one mole of electrolyte.</p>
+  <div class="formula">Molar conductivity: Λm = κ × 1000 / C</div>
+  <p>Use κ in S cm⁻¹ and concentration C in mol L⁻¹ for Λm in S cm² mol⁻¹.</p>
+  <h3>8. Variation of Molar Conductivity</h3>
+  <p>Molar conductivity generally increases on dilution. For strong electrolytes, the increase is gradual; for weak electrolytes, it is much sharper because ionisation increases significantly.</p>
+  <h3>9. Kohlrausch’s Law</h3>
+  <p>At infinite dilution, each ion contributes independently to the total limiting molar conductivity of an electrolyte.</p>
+  <div class="formula">Λm° = ν₊ λ₊° + ν₋ λ₋°</div>
+  <p>Here ν represents the number of each ion in the formula unit and λ° is the limiting ionic molar conductivity.</p>
+  <h3>10. Electrolysis and Faraday’s Laws</h3>
+  <div class="formula">Charge: Q = It</div>
+  <div class="formula">Moles of electrons = Q / F = It / F</div>
+  <div class="formula">Mass deposited: m = (MIt) / (nF)</div>
+  <p>M is molar mass, I is current, t is time, n is electrons exchanged per ion, and F ≈ 96485 C mol⁻¹.</p>
+  <h3>11. Batteries and Corrosion</h3>
+  <p>A primary battery is not normally rechargeable; a secondary battery can be recharged. A fuel cell converts the chemical energy of continuously supplied fuel and oxidant into electrical energy. Corrosion is the gradual deterioration of a metal through chemical or electrochemical reactions with its environment.</p>
+  <h3>Quick Revision</h3>
+  <ul><li>Oxidation: anode; reduction: cathode.</li><li>E°cell = E°cathode − E°anode.</li><li>Positive Ecell corresponds to a spontaneous cell reaction.</li><li>Use the Nernst equation for non-standard conditions.</li><li>Faraday’s law connects deposited mass with charge passed.</li></ul>
+  <p class="small">These are concise learning notes. Check your current AHSEC/NCERT syllabus and textbook for exact examinable scope and conventions.</p>
+  `);
+ }else if(currentSubject==="🧪 Chemistry" && currentChapter==="Solutions"){
+  showContent("Chemistry – Solutions: Complete Starter Notes",`
+  <h3>1. Meaning of Solution</h3>
+  <p>A solution is a homogeneous mixture of two or more substances. The component present in larger amount is generally called the solvent; the other component(s) are solutes.</p>
+  <h3>2. Types of Solutions</h3>
+  <p>Solutions may be gaseous, liquid or solid depending on the physical states of solute and solvent. Examples: air (gas in gas), salt water (solid in liquid), and alloys (solid in solid).</p>
+  <h3>3. Ways to Express Concentration</h3>
+  <div class="formula">Mass percentage = (Mass of component / Mass of solution) × 100</div>
+  <div class="formula">Volume percentage = (Volume of component / Volume of solution) × 100</div>
+  <div class="formula">Mass by volume % = (Mass of solute in g / Volume of solution in mL) × 100</div>
+  <div class="formula">ppm = (Parts of solute / Parts of solution) × 10⁶</div>
+  <div class="formula">Molarity (M) = Moles of solute / Volume of solution in litres</div>
+  <div class="formula">Molality (m) = Moles of solute / Mass of solvent in kg</div>
+  <div class="formula">Mole fraction (xᵢ) = Moles of component i / Total moles of all components</div>
+  <p>For a binary solution: x₁ + x₂ = 1. Molarity changes with temperature because volume changes; molality and mole fraction do not depend on temperature.</p>
+  <h3>4. Solubility</h3>
+  <p>Solubility is the maximum amount of solute that dissolves in a given amount of solvent at a specified temperature (and pressure, especially for gases) to form a saturated solution.</p>
+  <h3>5. Henry’s Law</h3>
+  <p>At constant temperature, the solubility of a gas in a liquid is proportional to the partial pressure of that gas above the solution.</p>
+  <div class="formula">p = Kₕ x</div>
+  <p>Here p = partial pressure of gas, x = mole fraction of dissolved gas, Kₕ = Henry’s law constant. For a given gas-solvent pair, a larger Kₕ means lower solubility at the same pressure.</p>
+  <h3>6. Raoult’s Law</h3>
+  <p>For an ideal solution, the partial vapour pressure of each volatile component is proportional to its mole fraction in the solution.</p>
+  <div class="formula">p₁ = x₁ p₁°</div>
+  <div class="formula">P(total) = p₁ + p₂ = x₁p₁° + x₂p₂°</div>
+  <p>For a solution containing a non-volatile solute: relative lowering of vapour pressure = (p° − p)/p° = x₂ (for a dilute solution).</p>
+  <h3>7. Ideal and Non-Ideal Solutions</h3>
+  <p>An ideal solution obeys Raoult’s law over the entire composition range. For an ideal solution, ΔHmix = 0 and ΔVmix = 0. Non-ideal solutions show positive or negative deviations from Raoult’s law.</p>
+  <p><b>Positive deviation:</b> A–B interactions are weaker than A–A and B–B interactions; vapour pressure is higher than predicted.</p>
+  <p><b>Negative deviation:</b> A–B interactions are stronger; vapour pressure is lower than predicted.</p>
+  <h3>8. Colligative Properties</h3>
+  <p>These properties depend on the number of solute particles, not their chemical identity. The four are relative lowering of vapour pressure, elevation of boiling point, depression of freezing point and osmotic pressure.</p>
+  <div class="formula">Elevation in boiling point: ΔTᵦ = Kᵦ m</div>
+  <div class="formula">Depression in freezing point: ΔT𝒇 = K𝒇 m</div>
+  <div class="formula">Osmotic pressure: π = CRT = (n/V)RT</div>
+  <p>Kᵦ = ebullioscopic constant, K𝒇 = cryoscopic constant, m = molality, C = molar concentration, R = gas constant, T = temperature in kelvin.</p>
+  <h3>9. Van’t Hoff Factor</h3>
+  <p>The Van’t Hoff factor (i) accounts for association or dissociation of solute particles.</p>
+  <div class="formula">i = Observed colligative property / Calculated colligative property</div>
+  <div class="formula">Modified relation: ΔTᵦ = iKᵦm; ΔT𝒇 = iK𝒇m; π = iCRT</div>
+  <p>For dissociation, i is generally greater than 1; for association, i is generally less than 1.</p>
+  <h3>10. Quick Revision</h3>
+  <ul><li>Molarity uses volume of solution in litres.</li><li>Molality uses mass of solvent in kilograms.</li><li>Henry’s law connects gas solubility with pressure.</li><li>Raoult’s law connects vapour pressure with mole fraction.</li><li>Colligative properties depend on the number of dissolved particles.</li><li>Use kelvin for temperature in osmotic-pressure calculations.</li></ul>
+  <p class="small">Study note: These are concise learning notes. Check your current AHSEC/NCERT syllabus and textbook for the exact examinable scope.</p>
+  `);
+ }else if(currentSubject==="⚡ Physics" && currentChapter==="Moving Charges and Magnetism"){
+  showContent("Physics – Moving Charges and Magnetism",`
+  <h3>Important Formulas</h3>
+  <div class="formula">Magnetic force: F = qvB sin θ</div>
+  <div class="formula">Lorentz force: F = q(E + v × B)</div>
+  <div class="formula">Force on a current-carrying wire: F = BIL sin θ</div>
+  <div class="formula">Biot–Savart law: dB = (μ₀/4π) × (I dl sin θ / r²)</div>
+  <div class="formula">Field at centre of N-turn circular coil: B = μ₀NI / 2R</div>
+  <div class="formula">Ampere’s circuital law: ∮ B · dl = μ₀I</div>
+  <div class="formula">Torque on a current loop: τ = NIAB sin θ</div>
+  <p>These are selected revision formulas. Learn the meaning and SI units of each symbol and practise textbook examples.</p>`);
+ }else{
+  showContent("Notes – "+currentChapter,`<p>Detailed notes for this chapter have not been added yet. The chapter list is preserved; more chapter material can be added later.</p>`);
+ }
+}
+function openQuestions(){
+ if(currentSubject==="🧪 Chemistry" && currentChapter==="Electrochemistry"){
+  showContent("Electrochemistry – Important Questions",`
+  <h3>Short-answer practice</h3>
+  <ol>
+   <li>Differentiate between galvanic and electrolytic cells.</li>
+   <li>Why is a salt bridge used in a galvanic cell?</li>
+   <li>Define standard electrode potential and name the reference electrode.</li>
+   <li>State the Nernst equation and explain its terms.</li>
+   <li>State Kohlrausch’s law of independent migration of ions.</li>
+   <li>State Faraday’s first law of electrolysis.</li>
+   <li>What is the difference between a primary and a secondary battery?</li>
+  </ol>
+  <h3>Numerical practice</h3>
+  <ol>
+   <li>A cell transfers 2 moles of electrons. Write the relation between ΔG and Ecell for this cell.</li>
+   <li>A current of 2 A flows for 10 minutes. Calculate the charge passed.</li>
+   <li>Calculate the conductance of a solution whose resistance is 50 Ω.</li>
+  </ol>
+  <p class="small">These are practice questions, not verified past-paper questions. Use official past papers for confirmed PYQs.</p>`);
+ }else if(currentSubject==="🧪 Chemistry" && currentChapter==="Solutions"){
+  showContent("Solutions – Important Questions",`
+  <h3>Short-answer practice</h3>
+  <ol>
+   <li>Define molarity and molality. State one difference between them.</li>
+   <li>State Henry’s law and explain the symbols in its equation.</li>
+   <li>State Raoult’s law for a binary ideal solution.</li>
+   <li>What are ideal solutions? Write the conditions for ideal behaviour.</li>
+   <li>What are colligative properties? Name all four.</li>
+   <li>Explain the significance of the Van’t Hoff factor.</li>
+  </ol>
+  <h3>Numerical practice</h3>
+  <ol>
+   <li>Calculate the molarity when 0.5 mol solute is present in 2.0 L solution.</li>
+   <li>Find the mole fraction of a component when the mixture contains 2 mol of it and 3 mol of another component.</li>
+   <li>A solution has molality 0.2 mol kg⁻¹ and Kᵦ = 0.5 K kg mol⁻¹. Find ΔTᵦ (assume i = 1).</li>
+  </ol>
+  <p class="small">These are practice questions, not verified past-paper questions. Use official past papers for confirmed PYQs.</p>`);
+ }else{
+  showContent("Questions – "+currentChapter,`<p>Practice and verified previous-year questions for this chapter have not been added yet.</p>`);
+ }
+}
+function openMCQ(){
+ if(currentSubject==="🧪 Chemistry" && currentChapter==="Electrochemistry"){
+  showContent("Electrochemistry – MCQ Practice",`
+  <h3>Choose the correct answer</h3>
+  <p><b>1. Oxidation takes place at the:</b></p>
+  <div class="answer">A. Cathode &nbsp; B. Anode &nbsp; C. Salt bridge &nbsp; D. Voltmeter</div>
+  <p><b>Answer:</b> B. Anode</p>
+  <p><b>2. The standard electrode potential of SHE is:</b></p>
+  <div class="answer">A. 1.00 V &nbsp; B. −1.00 V &nbsp; C. 0.00 V &nbsp; D. 0.0591 V</div>
+  <p><b>Answer:</b> C. 0.00 V</p>
+  <p><b>3. The SI unit of conductivity is:</b></p>
+  <div class="answer">A. S m⁻¹ &nbsp; B. Ω m &nbsp; C. S mol⁻¹ &nbsp; D. V</div>
+  <p><b>Answer:</b> A. S m⁻¹</p>
+  <p><b>4. The charge passed through a circuit is:</b></p>
+  <div class="answer">A. I/t &nbsp; B. It &nbsp; C. V/R² &nbsp; D. R/I</div>
+  <p><b>Answer:</b> B. It</p>
+  <p><b>5. In a galvanic cell, electrons flow externally from:</b></p>
+  <div class="answer">A. Cathode to anode &nbsp; B. Anode to cathode &nbsp; C. Salt bridge to cathode &nbsp; D. Electrolyte to anode</div>
+  <p><b>Answer:</b> B. Anode to cathode</p>
+  <p><b>6. A positive standard cell potential indicates:</b></p>
+  <div class="answer">A. Spontaneous cell reaction &nbsp; B. No reaction &nbsp; C. Always electrolysis &nbsp; D. Zero Gibbs energy</div>
+  <p><b>Answer:</b> A. Spontaneous cell reaction</p>`);
+ }else if(currentSubject==="🧪 Chemistry" && currentChapter==="Solutions"){
+  showContent("Solutions – MCQ Practice",`
+  <h3>Choose the correct answer</h3>
+  <p><b>1. Which concentration term depends on temperature?</b></p>
+  <div class="answer">A. Molality &nbsp; B. Mole fraction &nbsp; C. Molarity &nbsp; D. Mass percentage</div>
+  <p><b>Answer:</b> C. Molarity</p>
+  <p><b>2. Henry’s law relates gas solubility to:</b></p>
+  <div class="answer">A. Pressure &nbsp; B. Colour &nbsp; C. Density only &nbsp; D. Viscosity</div>
+  <p><b>Answer:</b> A. Pressure</p>
+  <p><b>3. Which is a colligative property?</b></p>
+  <div class="answer">A. Colour &nbsp; B. Osmotic pressure &nbsp; C. Chemical nature &nbsp; D. Reactivity</div>
+  <p><b>Answer:</b> B. Osmotic pressure</p>
+  <p><b>4. For an ideal solution, the enthalpy change on mixing is:</b></p>
+  <div class="answer">A. Positive &nbsp; B. Negative &nbsp; C. Zero &nbsp; D. Infinite</div>
+  <p><b>Answer:</b> C. Zero</p>
+  <p><b>5. Van’t Hoff factor for association is generally:</b></p>
+  <div class="answer">A. Less than 1 &nbsp; B. Greater than 1 &nbsp; C. Always 2 &nbsp; D. Zero</div>
+  <p><b>Answer:</b> A. Less than 1</p>`);
+ }else{
+  showContent("MCQ – "+currentChapter,`<p>MCQ practice for this chapter has not been added yet.</p>`);
+ }
+}
+function openPDF(){
+ showContent("PDF Books – "+currentChapter,`<p>No PDF file is attached to this chapter yet. You can add a legally obtained textbook or study PDF when available.</p>`);
+}
+function addFavourite(){
+ if(!favourites.includes(currentSubject+"|"+currentChapter)){favourites.push(currentSubject+"|"+currentChapter);localStorage.setItem("km_favourites",JSON.stringify(favourites));alert("Added to Favourite! ⭐");}
+ else alert("Already in Favourite!");
+}
+function showFavourites(){
+ const items=favourites.map(item=>{const [sub,chap]=item.split("|");return `<div class="card" onclick="openFavourite('${encodeURIComponent(sub)}','${encodeURIComponent(chap)}')">${sub}<br><br>📘 ${chap}</div>`}).join("");
+ showContent("⭐ My Favourite Chapters",items||"<p>No favourite chapters yet.</p>");
+}
+function openFavourite(sub,chap){
+ currentSubject=decodeURIComponent(sub);currentChapter=decodeURIComponent(chap);selected=(allChapters[currentSubject]||[]).indexOf(currentChapter);
+ hidePages();document.getElementById("options").style.display="block";document.getElementById("chapterTitle").textContent=currentChapter;
+}
+function back(){hidePages();document.getElementById("chaptersPage").style.display="block"}
+function backHome(){hidePages();document.getElementById("home").style.display="block"}
+function backToOptions(){hidePages();document.getElementById("options").style.display="block"}
+renderSubjects();
+</script>
+</body>
+</html>
